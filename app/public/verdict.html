@@ -24,6 +24,12 @@
 .replay .val .pre{font:600 14px var(--body);color:var(--ink-2);letter-spacing:0;margin-right:5px}
 .replay .val.bad{color:var(--bad)}
 .revealfoot{font:500 12px/1.4 var(--body);color:var(--ink-3);text-wrap:pretty}
+.fairout{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fairout .fo{background:var(--bg);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.fairout .fo span{font:600 12px/1.2 var(--body);color:var(--ink-3)}
+.fairout .fo b{font:700 22px/1.15 var(--display);color:var(--ink)}
+.fairout .fo b.bad{color:var(--bad)}.fairout .fo b.good{color:var(--good)}
+@media (max-width:720px){.fairout{grid-template-columns:1fr 1fr}}
 /* the two headline figures side by side: the share of speed, and what it costs */
 .herorow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:24px;align-items:center}
 .moneybox{border-radius:20px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(6px)}
@@ -332,6 +338,19 @@ button.quiet{background:none;border:0;cursor:pointer;padding:6px 2px}
         <div class="col gap4"><div class="h3">Two-week check complete</div>
         <div class="small" style="color:var(--ink-2)" data-b="rewardText"></div></div>
         <span class="badge good"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg><span data-b="rewardBadge"></span></span>
+      </section>
+
+      <!-- WHY 80%: a what-if view of the fair line. It never changes the saved verdict or the report. -->
+      <section class="card span-12 col gap16" id="fairCard">
+        <div class="row between" style="flex-wrap:wrap;gap:12px">
+          <div><div class="h3">Why the fair line is 80%</div><div class="small">Try a looser or stricter line and see whether the verdict still holds</div></div>
+          <div class="row gap8" role="radiogroup" aria-label="Fair line to try" id="fairOpts">
+            <button class="chip" role="radio" data-fair="0.7">70%</button><button class="chip" role="radio" data-fair="0.8">80%</button><button class="chip" role="radio" data-fair="0.9">90%</button>
+          </div>
+        </div>
+        <p class="body" style="max-width:860px">Internet speed rises and falls during the day, so a fair check does not expect the full plan speed on every test. The FCC's Measuring Broadband America program uses the same idea: it asks how often a connection reaches at least 80% of its advertised speed. Wi-Fight follows that rule and compares each day with 80% of the typical speed printed on your plan's broadband label.</p>
+        <div class="fairout" id="fairOut"></div>
+        <div class="small" id="fairNote"></div>
       </section>
 
     </div>

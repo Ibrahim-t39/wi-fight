@@ -55,7 +55,7 @@ with sync_playwright() as p:
 
     # 2. a practice test
     page.goto(BASE + 'test.html'); page.wait_for_timeout(600)
-    page.get_by_role('button', name=re.compile('Start test')).first.click()
+    page.locator('#practice').click()  # the simulated test: automation never runs the real M-Lab test
     page.wait_for_selector('#actions', state='visible', timeout=25000); page.wait_for_timeout(900)
     st = state()
     chips = [c.strip() for c in page.locator('#read [data-b=readChipsHtml] > *').all_inner_texts()]
@@ -98,6 +98,14 @@ with sync_playwright() as p:
         page.screenshot(path=f'{OUT}/{name}-14-desktop.png')
     page.goto(BASE + 'verdict.html'); page.wait_for_timeout(1000); t = page.inner_text('body')
     ok('verdict: 78%, 9 of 14 days', '78' in t and '9' in t and 'of 14' in t)
+    page.click('[data-fair="0.7"]'); page.wait_for_timeout(200)
+    ok('why 80%: a 70% line is shown as a preview and the verdict still uses 80%', '350 Mbps' in page.inner_text('#fairOut') and 'still use 80%' in page.inner_text('#fairNote'))
+    page.goto(BASE + 'test.html?location=near'); page.wait_for_timeout(900)
+    ok('router check: step 1 of 2 guide shows next to the router', page.locator('#rguide').is_visible() and 'step 1 of 2' in page.inner_text('#rguide').lower())
+    ok('test page: Start test is the real M-Lab test, with a simulated option', 'M-Lab' in page.inner_text('#quiet') and page.locator('#practice').inner_text().strip() == 'Run a simulated test instead')
+    page.goto(BASE); page.wait_for_timeout(700); page.locator('[data-tour-start]').first.click(); page.wait_for_timeout(400)
+    ok('guided demo offers a quick 90 second mode', page.locator('[data-go=quick]').is_visible() and '90 seconds' in page.inner_text('.tour-dialog'))
+    page.locator('[data-go=no]').click()
     page.goto(BASE + 'report.html'); page.wait_for_timeout(1200)
     send = page.get_by_role('button', name=re.compile('Approve and send'))
     ok('report: send is locked before approval', send.first.is_disabled())

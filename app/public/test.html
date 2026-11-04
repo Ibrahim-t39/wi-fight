@@ -71,6 +71,17 @@ html{background:#070A12}
 .actions{width:100%;margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .actions .btn{flex:1;min-width:150px}
 .routerprompt{width:100%;margin-top:14px;padding:14px;border-radius:16px;border:1px dashed var(--line);display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.rguide{width:100%;max-width:460px;padding:16px 18px;border-radius:18px;background:var(--cobalt-50,#F1F3FF);border:1px solid color-mix(in srgb,var(--cobalt,#2747F5) 30%,transparent);text-align:left;display:flex;flex-direction:column;gap:6px}
+.rguide p{font:500 14px/1.45 var(--body);color:var(--ink-2);margin:0}
+.rsteps{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.rsteps i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--body);font-style:normal;background:var(--surface);color:var(--ink-3);border:1px solid var(--line)}
+.rsteps i.on{background:var(--cobalt,#2747F5);color:#fff;border-color:transparent}.rsteps i.done{background:var(--good);color:#fff;border-color:transparent}
+.rsteps b{flex:1;height:2px;background:var(--line);max-width:48px}
+.rdone{width:100%;margin-top:14px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.rdone p{font:500 14px/1.45 var(--body);color:var(--ink-2);margin:0}
+.rpair{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.rpair div{background:var(--bg);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rpair span{font:600 12px/1.2 var(--body);color:var(--ink-3)}.rpair b{font:700 18px/1.2 var(--display);color:var(--ink)}
 .routerprompt span{font:500 13px/1.4 var(--body);color:var(--ink-2);flex:1;min-width:180px}
 .samplerow{margin-top:8px;min-height:0}
 .slot .s.bad{color:var(--bad)}
@@ -186,11 +197,17 @@ html{background:#070A12}
           <button class="chip" role="radio" data-loc="near">Next to the router</button>
           <button class="chip" role="radio" data-loc="far">Far room</button>
         </div>
-        <p>A test next to the router and another in a far room let Proof AI tell a Wi-Fi problem from a provider problem.</p>
+        <p id="whereHint">A test next to the router and another in a far room let Proof AI tell a Wi-Fi problem from a provider problem.</p>
+      </div>
+      <div class="rguide" id="rguide" hidden>
+        <div class="rsteps" aria-hidden="true"><i data-s="1">1</i><b></b><i data-s="2">2</i></div>
+        <div class="eyebrow" id="rgStep"></div>
+        <div class="h3" id="rgTitle"></div>
+        <p id="rgText"></p>
       </div>
       <button class="btn primary" id="start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>Start test</button>
-      <button class="textbtn" id="practice">Use the real M-Lab test</button>
-      <p class="quiet" id="quiet">M-Lab publishes the result with your IP address.</p>
+      <p class="quiet" id="quiet">Runs M-Lab's open speed test, which publishes the result with your IP address.</p>
+      <button class="textbtn" id="practice">Run a simulated test instead</button>
     </div>
 
     <div class="slots" id="slots">
@@ -213,6 +230,12 @@ html{background:#070A12}
       <span data-b="routerText"></span>
       <button class="btn ghost sm" id="addRouter">Add a router check</button>
     </div>
+    <section class="rdone" id="routerDone" hidden>
+      <div class="eyebrow">Router check · Done</div>
+      <div class="rpair"><div><span>Next to the router</span><b data-b="rNear"></b></div><div><span>Far room</span><b data-b="rFar"></b></div><div><span>Gap</span><b data-b="rGap"></b></div></div>
+      <p data-b="rMeaning"></p>
+      <button class="btn ghost sm" data-href="diagnosis.html">See the diagnosis</button>
+    </section>
     <div class="actions" id="actions" hidden>
       <button class="btn primary lead" id="toDash" data-href="dashboard.html">See my dashboard</button>
       <button class="btn" type="button" data-simulate="14">Simulate the two weeks</button>

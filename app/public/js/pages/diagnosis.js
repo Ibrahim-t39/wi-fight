@@ -146,7 +146,13 @@ if (!facts.headline || !D || D.cause === 'unknown') {
   if (D.needsPairedTest && !quiet) {
     $('#checkCard').classList.add('need');
     $('#checkBtn').className = 'btn primary sm';
-    bind({ checkTitle: 'One check is missing', checkText: 'Proof AI has no near and far tests yet, so this diagnosis is less certain without it. Stand next to your router and run one test, then run one in a far room. Each takes about 20 seconds.' });
+    const nearDone = (Store.get().tests || []).some((t) => t.location === 'near');
+    bind({ checkTitle: 'One check is missing', checkText: nearDone
+      ? 'You ran step 1 next to the router. Run step 2 in a far room so Proof AI can tell your Wi-Fi from your provider. It takes about 20 seconds.'
+      : 'Proof AI has no router check yet, so this diagnosis is less certain. The app walks you through two short tests: one next to your router and one in a far room.' });
+    const btn = $('#checkBtn');
+    btn.dataset.href = nearDone ? 'test.html?location=far' : 'test.html?location=near';
+    btn.lastChild.textContent = nearDone ? 'Run step 2 in a far room' : 'Start the router check';
   }
   if (quiet) bind({ reportTitle: 'Keep a record of your results' });
 

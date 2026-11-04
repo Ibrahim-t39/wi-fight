@@ -1,6 +1,6 @@
 // Live speed test page. Three states: ready, running, done.
-// "Start test" runs the simulated (practice) test, so it never touches the real connection.
-// "Use the real M-Lab test" is the opt-in for a real measurement.
+// "Start test" runs the real M-Lab test. If the network blocks it, a labelled simulated test runs in its place.
+// "Run a simulated test instead" skips the real test. The guided demo always uses the simulated test.
 import { boot, bind, $, $$, go, chipsHTML, Store, AI, summarize, esc, paintTheme } from '../shell.js';
 import { FAIR, CHECK_DAYS, SCHEDULE, now, fmtDate, fmtTime } from '../engine.js';
 import { runSpeedTest, ConsentError } from '../speedtest.js';
@@ -86,7 +86,34 @@ function slotsIdle() {
 // ---------- ready ----------
 function drawWhere() {
   $$('[data-loc]').forEach((c) => { const on = c.dataset.loc === where; c.classList.toggle('on', on); c.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  drawGuide();
   drawTitle();
+}
+
+// ---------- guided router check ----------
+// Two tests a few minutes apart: one next to the router, one in the far room. The gap between them
+// tells home Wi-Fi apart from the provider. This card walks the user through it one step at a time.
+const hasLoc = (loc) => Store.get().tests.some((t) => t.location === loc);
+function drawGuide() {
+  const g = $('#rguide');
+  const guiding = where !== 'normal';
+  g.hidden = !guiding; $('#whereHint').hidden = guiding;
+  if (!guiding) return;
+  const nearDone = hasLoc('near');
+  $$('#rguide [data-s]').forEach((i) => {
+    const n = Number(i.dataset.s);
+    i.className = (where === 'near' && n === 1) || (where === 'far' && n === 2) ? 'on' : where === 'far' && n === 1 && nearDone ? 'done' : '';
+  });
+  if (where === 'near') {
+    $('#rgStep').textContent = 'Router check · Step 1 of 2';
+    $('#rgTitle').textContent = 'Stand next to your router';
+    $('#rgText').textContent = 'Hold your phone or laptop a few steps from the router, with no walls in between, then press Start test. It takes about 20 seconds.';
+  } else {
+    $('#rgStep').textContent = 'Router check · Step 2 of 2';
+    $('#rgTitle').textContent = 'Now go to the far room';
+    $('#rgText').textContent = (nearDone ? '' : 'Run step 1 next to the router too, so there is something to compare with. ')
+      + 'Pick the room where the internet feels slowest, usually the one farthest from the router, and run the test within a few minutes of step 1.';
+  }
 }
 $$('[data-loc]').forEach((c) => { c.onclick = () => { where = c.dataset.loc; history.replaceState(null, '', where === 'normal' ? 'test.html' : `test.html?location=${where}`); drawWhere(); }; });
 
@@ -128,7 +155,8 @@ async function runOnce(practice) {
   const token = ++runToken;
   const stale = () => cancelled || token !== runToken;
   let phase = 'locate', fellBack = false, lastDown = 0;
-  $('#fallback').hidden = true;
+  const keepNotice = practice && realFailed; // a simulated test standing in for a blocked real one keeps its notice up
+  if (!keepNotice) $('#fallback').hidden = true;
   // Watchdog for the real test only: no progress for a while means the network is probably blocking it.
   let dog = null;
   const pet = () => {
@@ -149,7 +177,7 @@ async function runOnce(practice) {
   const cb = {
     onPhase(p) {
       if (stale()) return;
-      pet(); if (!fellBack) $('#fallback').hidden = true;
+      pet(); if (!fellBack && !keepNotice) $('#fallback').hidden = true;
       phase = p;
       $('#statusWord').textContent = PHASES[p] || '';
       if (p === 'download') { $('#cap').textContent = 'Mbps download'; }
@@ -195,7 +223,13 @@ async function runOnce(practice) {
     $('#cancel').hidden = true; $('#livedot').hidden = true;
     showReady();
     $('#statusWord').textContent = practice ? 'The test could not run. Try again.' : 'The real test could not run';
-    if (!practice) { realFailed = true; alertReal('The real test could not run here', 'This network may be blocking M-Lab. Nothing was measured and nothing was saved.'); }
+    if (!practice) {
+      // Fall back on its own: the user still gets a result, and it is labelled Simulated.
+      realFailed = true;
+      alertReal('The real test could not run here', 'This network may be blocking M-Lab, so a simulated test is running in its place. Its result is labelled Simulated.', false);
+      current = runOnce(true);
+      await current;
+    }
     return;
   }
   clearTimeout(dog);
@@ -203,8 +237,8 @@ async function runOnce(practice) {
   await finish(r, fellBack || (practice && realFailed));
 }
 
-$('#start').onclick = () => run(true);
-$('#practice').onclick = () => run(false);
+$('#start').onclick = () => run(false);
+$('#practice').onclick = () => run(true);
 // The guided demo's "Do it for me": always the practice test, never the real one. Waits until it has finished.
 // Safe to call twice: a run in progress is awaited, and a finished test is not run again.
 window.wfDemoFill = async () => {
@@ -214,7 +248,7 @@ window.wfDemoFill = async () => {
   if (running) { if (!$('#fallback').hidden && !$('#usePractice').hidden) $('#usePractice').click(); await current; return; }
   if (isPaused()) { $('#resume').click(); await pause(600); }
   await pause(500);
-  $('#start').click();
+  run(true);
   await current;
 };
 // Cancel leaves the page. Nothing is saved, because saving only happens in finish().
@@ -244,7 +278,7 @@ async function finish(r, fellBack) {
   const r$ = $('#result'); r$.hidden = false;
   r$.innerHTML = `This test measured <b>${saved.down} Mbps</b> on a ${plan.down} Mbps plan, which is <b>${ok ? 'at or above' : 'below'} the fair line</b> of ${f.fairLine} Mbps.${esc(place)}`;
   const isPractice = saved.source === 'practice';
-  if (fellBack && isPractice) alertReal('The real test could not run here', 'This result is simulated.', false);
+  if (fellBack && isPractice) alertReal('The real test could not run here', 'This network blocked M-Lab, so this result is simulated and labelled that way.', false);
   else $('#fallback').hidden = true;
   setFoot(isPractice ? '' : `Measured with M-Lab's open test${saved.server ? ', server in ' + saved.server : ''}. M-Lab publishes this result and your IP address.`);
 
@@ -262,11 +296,24 @@ async function finish(r, fellBack) {
   bind({ readHtml: AI.html(read.text), readChipsHtml: chipsHTML(chips) });
   $('#read').hidden = false;
 
-  // Router check prompt, only while there is no near and far pair
-  if (!f.router.pairs) {
-    const nearN = st.tests.filter((t) => t.location === 'near').length;
-    const next = nearN > 0 ? 'far' : 'near';
-    bind({ routerText: next === 'far' ? 'You have a test next to the router. Now run one in a far room to finish the router check.' : 'No router check yet. Run one test next to the router and one in a far room so Proof AI can tell Wi-Fi from your provider.' });
+  // Router check: the result once both spots are measured, otherwise a prompt for the next step
+  if (saved.location !== 'normal' && f.router.pairs) {
+    const { near, far } = f.router;
+    const gap = Math.round(((near - far) / near) * 100);
+    // the same thresholds the diagnosis uses, so this card and the Diagnosis page always agree
+    const meaning = near < f.fairLine && gap < 15
+      ? `Both spots are slow and close together, so the speed is already low when it reaches your home. That points to your provider, not your Wi-Fi.`
+      : gap >= 30
+        ? `Speed drops a lot away from the router, which points to Wi-Fi coverage inside your home. Moving the router to the middle of the home or adding a mesh point often helps.`
+        : `The gap is not large enough to point either way. More days of tests will make the diagnosis clearer.`;
+    bind({ rNear: `${near} Mbps`, rFar: `${far} Mbps`, rGap: `${Math.max(0, gap)}%`, rMeaning: meaning });
+    $('#routerDone').hidden = false;
+  } else if (!f.router.pairs) {
+    const next = hasLoc('near') ? 'far' : 'near';
+    bind({ routerText: next === 'far'
+      ? `Step 1 of 2 is done${saved.location === 'near' ? `: ${saved.down} Mbps next to the router` : ''}. Now walk to the room farthest from the router for step 2.`
+      : 'No router check yet. One test next to the router and one in a far room let Proof AI tell Wi-Fi from your provider.' });
+    $('#addRouter').textContent = next === 'far' ? 'Go to step 2' : 'Start the router check';
     $('#addRouter').onclick = () => go(`test.html?location=${next}`);
     $('#routerPrompt').hidden = false;
   }

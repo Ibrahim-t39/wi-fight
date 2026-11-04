@@ -1,6 +1,6 @@
 // Verdict page: the two-week result. Every number comes from facts (the engine) or recommend().
 import { boot, bind, $, esc, toast, badge, statusKind, barsHTML, xlabelsHTML, daysHTML, chipsHTML, reasonsHTML, labelHTML, AI } from '../shell.js';
-import { recommend, fmtDate } from '../engine.js';
+import { recommend, fmtDate, summarize } from '../engine.js';
 import { pause, bringIntoView } from './ui-sheet.js';
 import { modelStack, modelChip } from '../models.js';
 
@@ -180,4 +180,29 @@ async function drawCard(d) {
   });
   text(d.foot, W / 2, Hh - 19, `600 10.5px ${BODY}`, '#6E768A', 'center', '0.42px');
   return c;
+}
+
+/* ---------- Why 80%: try a different fair line ----------
+   A preview only. It reruns the same engine with another line and shows what would change.
+   The saved verdict, the report, and its fingerprint always use 80%. */
+if (facts.complete) {
+  const plural2 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const showFair = (fair) => {
+    document.querySelectorAll('[data-fair]').forEach((b) => { const on = Number(b.dataset.fair) === fair; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    const f = summarize(state, { fair });
+    const below = f.headline.status === 'below';
+    $('#fairOut').innerHTML = [
+      ['Fair line', `${f.fairLine} Mbps`, ''],
+      ['Days below it', `${f.daysBelow} of ${f.daysDone}`, f.daysBelow ? 'bad' : 'good'],
+      ['Longest run below', plural2(f.streak.len, 'day'), f.streak.flagged ? 'bad' : 'good'],
+      ['Verdict', below ? 'Below plan' : 'On plan', below ? 'bad' : 'good'],
+    ].map(([k, v, c]) => `<div class="fo"><span>${k}</span><b class="${c}">${esc(v)}</b></div>`).join('');
+    const pct = Math.round(fair * 100);
+    const same = below === (H.status === 'below');
+    $('#fairNote').textContent = pct === 80
+      ? 'This is the line your verdict and report use.'
+      : `${pct === 70 ? 'With a looser' : 'With a stricter'} ${pct}% line, the verdict ${same ? 'stays the same' : 'would change'}: your median of ${H.mbps} Mbps is ${below ? 'below' : 'at or above'} ${f.fairLine} Mbps${f.streak.flagged ? `, with ${plural2(f.streak.len, 'low day')} in a row` : ''}. Your verdict and report still use 80%.`;
+  };
+  document.querySelectorAll('[data-fair]').forEach((b) => { b.onclick = () => showFair(Number(b.dataset.fair)); });
+  showFair(0.8);
 }

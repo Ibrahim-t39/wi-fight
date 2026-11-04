@@ -52,14 +52,16 @@ const BUCKETS = [
 const bucketOf = (t) => { const h = new Date(t).getHours(); if (h >= 6 && h < 12) return 'morning'; if (h >= 12 && h < 19) return 'afternoon'; if (h >= 19 && h < 23) return 'evening'; return 'night'; };
 
 // The one function pages call. Returns every fact the interface shows.
-export function summarize(state) {
+export function summarize(state, opts = {}) {
+  const fair = opts.fair || FAIR; // the what-if view on the Verdict page can try 70% or 90%; everything saved uses 80%
   const plan = state.plan || null;
   const tests = (state.tests || []).slice().sort((a, b) => new Date(a.t) - new Date(b.t));
   const clock = now(state);
   const facts = { ready: !!plan && tests.length > 0, hasPlan: !!plan, plan, testsCount: tests.length, totalDays: CHECK_DAYS, sample: !!state.sample, generatedAt: clock.toISOString() };
   if (!plan) return facts;
-  const fairLine = round(plan.down * FAIR);
+  const fairLine = round(plan.down * fair);
   facts.fairLine = fairLine;
+  facts.fairPct = Math.round(fair * 100);
   const started = startOfDay(state.startedAt || (tests[0] ? tests[0].t : clock));
   const dayNumber = Math.min(CHECK_DAYS, Math.max(1, Math.floor((startOfDay(clock) - started) / 86400000) + 1));
   facts.dayNumber = dayNumber;
@@ -106,7 +108,7 @@ export function summarize(state) {
 
   const up = median(kept.map((t) => t.up).filter((x) => x != null));
   const lat = median(kept.map((t) => t.latency).filter((x) => x != null));
-  facts.upload = up == null ? null : { mbps: round(up), status: up >= plan.up * FAIR ? 'on' : 'below', statusWord: up >= plan.up * FAIR ? 'On plan' : 'Below plan' };
+  facts.upload = up == null ? null : { mbps: round(up), status: up >= plan.up * fair ? 'on' : 'below', statusWord: up >= plan.up * fair ? 'On plan' : 'Below plan' };
   facts.latency = lat == null ? null : { ms: round(lat), status: lat <= 50 ? 'good' : 'slow', statusWord: lat <= 50 ? 'Good' : 'Slow' };
 
   // Money: the share of the bill that paid for speed not received

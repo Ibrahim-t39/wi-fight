@@ -11,7 +11,7 @@ export const STEPS = [
   { page: 'onboarding-consent.html', focus: ['#choices'], secs: 10, tag: 'Security', title: 'Consent comes first', say: 'Nothing runs until the user agrees. The page lists what is collected and what never is.', act: 'Press "Do it for me", or tick both boxes and continue.' },
   { page: 'onboarding-signin.html', focus: ['^#codecard', '^#mailform'], secs: 10, tag: 'Security', title: 'No password to steal', say: 'Sign-in uses a one-time code, so there is no password to leak.', act: 'Press "Do it for me", or type any email and any 6 digits.' },
   { page: 'onboarding-plan.html', focus: ['#scan'], secs: 30, tag: 'Proof AI', title: 'Proof AI reads the bill', say: 'Instead of typing the plan, we give Proof AI a photo of the bill. It reads the plan, the price, and each fee, and it flags the fee that is not a tax. The photo is never stored.', act: 'Press "Do it for me" and choose northstar-bill.png from the demo-files folder.' },
-  { page: 'test.html', secs: 15, tag: 'Core', title: 'The first speed test', say: "This is a simulated test. The real one uses M-Lab's open test and is one click away.", act: 'Press "Do it for me", wait for the result, then press Next.' },
+  { page: 'test.html', secs: 15, tag: 'Core', title: 'The first speed test', say: "Start test runs the real M-Lab open speed test. For the demo we use the simulated one, so it works on any network.", act: 'Press "Do it for me", wait for the result, then press Next.' },
   { page: 'dashboard.html', focus: [['^#ring', '^#aiBody']], prep: 9, secs: 30, tag: 'Core', title: 'Nine days later', say: 'This home gets 78 percent of the speed it pays for. Proof AI set aside two one-off dips, and it still found four full days in a row under the fair line.', act: 'Point at the ring, then at the steps inside the Proof AI card.' },
   { page: 'diagnosis.html', focus: ['^#watch'], secs: 30, tag: 'Proof AI', title: 'Provider or home Wi-Fi?', say: 'Each piece of evidence moves the score. The speed is slow next to the router too, it drops in the evening, and it has lasted for days, so the score lands on the provider.', act: 'It plays by itself. Read the score as it moves from 50 to 86.' },
   { page: 'chat.html', focus: [['#msgs', '#composer']], secs: 30, tag: 'Proof AI', title: 'Ask it anything', say: 'This is a real language model answering from our own results, and the app checks every number it writes. If it cannot help, it can hand the case to a support agent.', act: 'Press "Do it for me". If there is time, type "Can I talk to a person?"' },
@@ -23,6 +23,16 @@ export const STEPS = [
 const here = () => (location.pathname.split('/').pop() || 'index.html');
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
 const write = (s) => localStorage.setItem(KEY, JSON.stringify(s));
+// The quick demo: six stops, about 90 seconds, starting from nine days of sample results.
+export const QUICK = [
+  { page: 'index.html', secs: 10, tag: 'UN Goal 9', title: 'The problem', say: 'One speed test can look fine. Wi-Fight checks for two weeks against the plan label and gives the household proof, which supports UN Goal 9.', act: 'Point at the headline, then press Next.' },
+  { page: 'dashboard.html', focus: [['^#ring', '^#aiBody']], prep: 9, secs: 15, tag: 'Core', title: 'Nine days of tests', say: 'This home gets 78 percent of the speed it pays for. Proof AI set aside two one-off dips and still found days in a row under the fair line.', act: 'Point at the ring, then press Next.' },
+  { page: 'diagnosis.html', focus: ['^#watch'], secs: 20, tag: 'Proof AI', title: 'Provider or home Wi-Fi?', say: 'Each piece of evidence moves the score from 50 to 86 percent provider, so anyone can follow the reasoning.', act: 'It plays by itself. Press Next when it lands on 86.' },
+  { page: 'chat.html', focus: [['#msgs', '#composer']], secs: 15, tag: 'Proof AI', title: 'Ask it anything', say: 'A real language model answers from our own results, and the app checks every number it writes.', act: 'Press "Do it for me", then press Next.' },
+  { page: 'verdict.html', focus: ['#reveal'], prep: 14, secs: 15, tag: 'Core', title: 'The two-week verdict', say: 'Below the fair line on 9 of 14 days, about 18 dollars a month paid for speed that never arrived.', act: 'Point at the 78 percent and the dollar figure.' },
+  { page: 'report.html', focus: ['#tamper'], secs: 15, tag: 'Security', title: 'A report nobody can quietly edit', say: 'Nothing is sent until we approve it, and changing one number breaks the fingerprint.', act: 'Press "Do it for me". That is the end of the quick demo.' },
+];
+const steps = () => { const s = read(); return s && s.mode === 'quick' ? QUICK : STEPS; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -100,7 +110,7 @@ function spotTarget(step) {
   return null;
 }
 function spot(instant) {
-  const s = read(); const step = s && s.on ? STEPS[s.i] : null;
+  const s = read(); const step = s && s.on ? steps()[s.i] : null;
   const dialog = document.querySelector('.tour-dialog-back, .tour-skip, .sheet-wrap');
   const t = step && s.spot !== false && here() === step.page && !dialog ? spotTarget(step) : null;
   if (!t) { if (spotEl) spotEl.style.opacity = '0'; return; }
@@ -137,17 +147,17 @@ function render() {
   document.body.style.paddingTop = '';
   if (!s || !s.on) return;
   css();
-  const step = STEPS[s.i]; const off = here() !== step.page;
+  const step = steps()[s.i]; const off = here() !== step.page;
   const el = document.createElement('aside'); el.className = 'tour' + (s.min ? ' min' : ''); el.setAttribute('aria-label', 'Guided demo');
   const tagClass = step.tag === 'Proof AI' ? 'ai' : step.tag === 'Security' ? 'sec' : '';
-  el.innerHTML = `<div class="tour-top"><span class="tour-step">Stop ${s.i + 1}/${STEPS.length}</span><span class="tour-tag ${tagClass}">${esc(step.tag)}</span><span style="margin-left:auto"></span><button class="tour-x" data-min title="Hide or show (H)" aria-label="Hide or show the demo bar">${s.min ? '+' : '−'}</button><button class="tour-x" data-end title="End the demo" aria-label="End the demo">×</button></div>
-    <div class="tour-bar"><i style="width:${((s.i + 1) / STEPS.length) * 100}%"></i></div>
+  el.innerHTML = `<div class="tour-top"><span class="tour-step">Stop ${s.i + 1}/${steps().length}</span><span class="tour-tag ${tagClass}">${esc(step.tag)}</span><span style="margin-left:auto"></span><button class="tour-x" data-min title="Hide or show (H)" aria-label="Hide or show the demo bar">${s.min ? '+' : '−'}</button><button class="tour-x" data-end title="End the demo" aria-label="End the demo">×</button></div>
+    <div class="tour-bar"><i style="width:${((s.i + 1) / steps().length) * 100}%"></i></div>
     <div class="tour-body"><div class="tour-title">${esc(step.title)}</div>
       ${s.say ? `<div class="tour-row"><b>Say</b><span>${esc(step.say)}</span></div>` : ''}
       <div class="tour-row"><b>Do</b><span>${esc(step.act)}</span></div>
       <button type="button" class="tour-say" data-say>${s.say ? 'Hide what to say' : 'Show what to say'}</button>
       ${off ? `<div class="tour-off">This page is not part of step ${s.i + 1}. <a data-return>Go to step ${s.i + 1}</a></div>` : ''}</div>
-    <div class="tour-btns"><button class="tour-fill" data-fill hidden>Do it for me</button><button class="tour-back" data-back ${s.i === 0 ? 'disabled style="opacity:.35"' : ''}>Back</button><button class="tour-next" data-next>${s.i === STEPS.length - 1 ? 'Finish' : 'Next'}</button></div>`;
+    <div class="tour-btns"><button class="tour-fill" data-fill hidden>Do it for me</button><button class="tour-back" data-back ${s.i === 0 ? 'disabled style="opacity:.35"' : ''}>Back</button><button class="tour-next" data-next>${s.i === steps().length - 1 ? 'Finish' : 'Next'}</button></div>`;
   document.body.appendChild(el);
   // on phones the bar sits at the top, so make room for it instead of covering the page header
   if (window.matchMedia('(max-width:720px)').matches) document.body.style.paddingTop = (el.offsetHeight + 14) + 'px';
@@ -186,8 +196,8 @@ async function ensureSetup(page) {
 /** Move to step i. Steps with "prep" skip ahead in time by loading the labelled sample data. */
 async function go(i) {
   const s = read(); if (!s) return;
-  if (i >= STEPS.length) { localStorage.removeItem(KEY); leave('dashboard.html'); return; }
-  const step = STEPS[i];
+  if (i >= steps().length) { localStorage.removeItem(KEY); leave('dashboard.html'); return; }
+  const step = steps()[i];
   s.i = i; write(s);
   await ensureSetup(step.page);
   if (step.prep) {
@@ -217,8 +227,9 @@ export function startDialog() {
   css();
   const back = document.createElement('div'); back.className = 'tour-dialog-back';
   back.innerHTML = `<div class="tour-dialog" role="dialog" aria-modal="true" aria-label="Start the guided demo">
-    <h2>Guided demo</h2><p>${STEPS.length} stops, built for a 4 minute demo. A small bar in the corner shows what to press, and the page dims everything except the part to look at. Press S to see what to say, and the right arrow key to go to the next stop.</p>
-    <button class="pri" data-go="clean"><b>Start from the beginning</b><span>Clears Wi-Fight's data in this browser, then walks through sign-up, a speed test, and the results.</span></button>
+    <h2>Guided demo</h2><p>A small bar in the corner shows what to press, and the page dims everything except the part to look at. Press S to see what to say, and the right arrow key to go to the next stop.</p>
+    <button class="pri" data-go="clean"><b>Full demo, about 4 minutes</b><span>${STEPS.length} stops. Clears Wi-Fight's data in this browser, then walks through sign-up, the bill, a speed test, and the results.</span></button>
+    <button data-go="quick"><b>Quick demo, about 90 seconds</b><span>${QUICK.length} stops. Starts from sample results and goes straight to the dashboard, the diagnosis, the chat, the verdict, and the report.</span></button>
     <button data-go="skip"><b>Skip the setup</b><span>Loads nine days of results and starts at the dashboard.</span></button>
     <button class="quiet" data-go="no">Not now</button></div>`;
   document.body.appendChild(back);
@@ -228,6 +239,7 @@ export function startDialog() {
     if (how === 'no') { back.remove(); return; }
     await Store.load();
     if (how === 'clean') { await Store.wipe(); write({ on: true, i: 0, t0: Date.now(), min: false }); back.remove(); leave(here() === 'index.html' ? null : 'index.html'); }
+    else if (how === 'quick') { await Store.wipe(); write({ on: true, i: 0, t0: Date.now(), min: false, mode: 'quick' }); back.remove(); leave(here() === 'index.html' ? null : 'index.html'); }
     else { const at = STEPS.findIndex((x) => x.page === 'dashboard.html'); write({ on: true, i: at, t0: Date.now(), min: false }); back.remove(); await go(at); }
   });
 }
@@ -240,8 +252,8 @@ function init() {
   // Follow the presenter: if they moved on by using the page itself, the bar catches up.
   const s = read();
   if (s && s.on) {
-    const cur = STEPS.findIndex((x, i) => x.page === here() && i >= s.i - 1);
-    if (cur >= 0 && cur !== s.i && !(STEPS[cur].prep && cur > s.i)) { s.i = cur; write(s); }
+    const cur = steps().findIndex((x, i) => x.page === here() && i >= s.i - 1);
+    if (cur >= 0 && cur !== s.i && !(steps()[cur].prep && cur > s.i)) { s.i = cur; write(s); }
   }
   render();
   // keep the focus ring on its target while the page moves or changes
