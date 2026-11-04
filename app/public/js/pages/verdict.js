@@ -10,6 +10,32 @@ const H = facts.headline;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 bind({ planHtml: `<b style="color:var(--ink)">${esc(plan.name)}</b> · $${esc(plan.price)} a month` });
 
+/* ---------- Why 80%: try a different fair line ----------
+   A preview only. It reruns the same engine with another line and shows what would change.
+   The saved verdict, the report, and its fingerprint always use 80%.
+   Wired up first, before the page waits on the AI, so the buttons work right away. */
+if (facts.complete) {
+  const plural2 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const showFair = (fair) => {
+    document.querySelectorAll('[data-fair]').forEach((b) => { const on = Number(b.dataset.fair) === fair; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    const f = summarize(state, { fair });
+    const below = f.headline.status === 'below';
+    $('#fairOut').innerHTML = [
+      ['Fair line', `${f.fairLine} Mbps`, ''],
+      ['Days below it', `${f.daysBelow} of ${f.daysDone}`, f.daysBelow ? 'bad' : 'good'],
+      ['Longest run below', plural2(f.streak.len, 'day'), f.streak.flagged ? 'bad' : 'good'],
+      ['Verdict', below ? 'Below plan' : 'On plan', below ? 'bad' : 'good'],
+    ].map(([k, v, c]) => `<div class="fo"><span>${k}</span><b class="${c}">${esc(v)}</b></div>`).join('');
+    const pct = Math.round(fair * 100);
+    const same = below === (H.status === 'below');
+    $('#fairNote').textContent = pct === 80
+      ? 'This is the line your verdict and report use.'
+      : `${pct === 70 ? 'With a looser' : 'With a stricter'} ${pct}% line, the verdict ${same ? 'stays the same' : 'would change'}: your median of ${H.mbps} Mbps is ${below ? 'below' : 'at or above'} ${f.fairLine} Mbps${f.streak.flagged ? `, with ${plural2(f.streak.len, 'low day')} in a row` : ''}. Your verdict and report still use 80%.`;
+  };
+  document.querySelectorAll('[data-fair]').forEach((b) => { b.onclick = () => showFair(Number(b.dataset.fair)); });
+  showFair(0.8);
+}
+
 /* ---------- guided demo shortcut: three beats down the page ---------- */
 let demoing = false;
 window.wfDemoFill = async () => {
@@ -182,27 +208,3 @@ async function drawCard(d) {
   return c;
 }
 
-/* ---------- Why 80%: try a different fair line ----------
-   A preview only. It reruns the same engine with another line and shows what would change.
-   The saved verdict, the report, and its fingerprint always use 80%. */
-if (facts.complete) {
-  const plural2 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const showFair = (fair) => {
-    document.querySelectorAll('[data-fair]').forEach((b) => { const on = Number(b.dataset.fair) === fair; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
-    const f = summarize(state, { fair });
-    const below = f.headline.status === 'below';
-    $('#fairOut').innerHTML = [
-      ['Fair line', `${f.fairLine} Mbps`, ''],
-      ['Days below it', `${f.daysBelow} of ${f.daysDone}`, f.daysBelow ? 'bad' : 'good'],
-      ['Longest run below', plural2(f.streak.len, 'day'), f.streak.flagged ? 'bad' : 'good'],
-      ['Verdict', below ? 'Below plan' : 'On plan', below ? 'bad' : 'good'],
-    ].map(([k, v, c]) => `<div class="fo"><span>${k}</span><b class="${c}">${esc(v)}</b></div>`).join('');
-    const pct = Math.round(fair * 100);
-    const same = below === (H.status === 'below');
-    $('#fairNote').textContent = pct === 80
-      ? 'This is the line your verdict and report use.'
-      : `${pct === 70 ? 'With a looser' : 'With a stricter'} ${pct}% line, the verdict ${same ? 'stays the same' : 'would change'}: your median of ${H.mbps} Mbps is ${below ? 'below' : 'at or above'} ${f.fairLine} Mbps${f.streak.flagged ? `, with ${plural2(f.streak.len, 'low day')} in a row` : ''}. Your verdict and report still use 80%.`;
-  };
-  document.querySelectorAll('[data-fair]').forEach((b) => { b.onclick = () => showFair(Number(b.dataset.fair)); });
-  showFair(0.8);
-}
