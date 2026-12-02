@@ -41,8 +41,8 @@ Every number the model writes is checked against your data. If it writes a numbe
 
 The app has a guided demo so a presenter never gets stuck.
 
-1. Press "Guided walkthrough" in the footer of the home page and choose "Start from the beginning". Adding `?tour=1` to any address does the same, and inside the app it is also under Demo in the sidebar.
-2. A bar in the corner shows what to say and what to press at each of the 11 stops, and a clock that counts toward a 4 minute target. Right arrow is next, left arrow is back, H hides the bar.
+1. Press "Guided walkthrough" in the footer of the home page and choose the full demo (11 stops, about 4 minutes) or the quick demo (6 stops, about 90 seconds). Adding `?tour=1` to any address does the same, and inside the app it is also under Demo in the sidebar.
+2. A bar in the corner shows what to say and what to press at each stop. Right arrow is next, left arrow is back, H hides the bar.
 3. "Do it for me" on the bar does the step for you: it ticks consent, signs in, opens the file picker for the bill, runs the simulated test, asks the chat question, and runs the tamper test.
 4. The demo jumps ahead in time by loading sample data for day 9 and day 14. Sample data is labelled on every page.
 
@@ -52,7 +52,7 @@ Shortcuts for a live demo, all labelled in the app:
 - "Simulate the two weeks" (after a test, or under Demo in the sidebar) fast-forwards with sample data.
 - In the chat, asking for a person offers a handoff to a support agent. The agent is simulated and says so. The case summary it opens with is built from your own results.
 
-"Start test" runs a simulated test, labelled as not a real measurement, so a demo never uses the presenter's real connection. "Use the real M-Lab test" on the same page runs a real one.
+"Start test" runs the real M-Lab test. If the network blocks it, a simulated test runs in its place and is labelled "Simulated". "Run a simulated test instead" on the same page skips the real test, and the guided demo always uses the simulated one.
 
 The practice bills are in `demo-files/` at the top of the repo, not on the website. They are fictional. Upload one on the plan step like any photo. Proof AI reads it from the image. If the file is one of those exact files, the page recognizes it, outlines each line, and checks the AI's answer against the known values. `tools/make-samples.py` draws them.
 
@@ -75,6 +75,6 @@ npm test
 | `public/js/tour.js` | The guided demo bar |
 | `public/samples/manifest.json` | Known values and line positions of the practice bills in `../demo-files/` |
 | `public/js/pages/` | One small script per page |
-| `public/data/plans.json` | Fictional providers and plans for the demo |
+| `public/data/plans.json` | Real Huntsville providers and plans, plus the two fictional demo providers (Northstar and Pinecrest) |
 | `tests/` | Engine tests, an end-to-end browser check, and live model checks |
 | `.env.example` | Template for your keys. Copy it to `.env` |
