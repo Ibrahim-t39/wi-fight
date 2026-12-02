@@ -18,7 +18,9 @@ export function curtain(dark) {
   if (dark) { try { sessionStorage.setItem('wf.curtain', '1'); } catch { /* storage may be blocked */ } }
   void c.offsetWidth; c.classList.add('on');
 }
-export const go = (page) => { curtain(tourOn()); setTimeout(() => { location.href = page; }, 230); };
+// The speed test page is dark in both themes, so leaving it uses the dark curtain: no flash of light on the way out.
+const darkPage = () => /(^|\/)test\.html$/.test(location.pathname);
+export const go = (page) => { curtain(tourOn() || darkPage()); setTimeout(() => { location.href = page; }, 230); };
 // Light or dark. The choice is kept in this browser, and a small script in each page's head applies it before paint.
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>';
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg>';
